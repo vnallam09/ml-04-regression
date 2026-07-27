@@ -39,6 +39,39 @@ You'll work with these areas:
 - **pyproject.toml** - update authorship & links
 - **zensical.toml** - update authorship & links
 
+## My Files (Phase 4)
+
+I copied the example module and made one small technical change to my copy.
+The example files are unchanged and still run.
+
+| Example (unchanged)         | My copy                           |
+| --------------------------- | --------------------------------- |
+| `src/mlstudio/app_case.py`  | `src/mlstudio/app_teja.py`   |
+| `tests/test_app_case.py`    | `tests/test_app_teja.py`     |
+
+Run mine with:
+
+```shell
+uv run python -m mlstudio.app_teja
+```
+
+**What I changed:** the example evaluates the model with MAE and R-squared only,
+even though the project description promises MAE, RMSE, and R-squared.
+I added RMSE (root mean squared error) to `train_model()` and logged the
+difference between RMSE and MAE.
+
+**Why:** RMSE and MAE are both measured in score points, so they compare
+directly, but RMSE squares each error before averaging. That makes a few large
+misses raise RMSE much more than they raise MAE. The gap between them tells me
+whether my error is spread evenly across students or concentrated in a few bad
+predictions.
+
+**Result:** on the 3 held-out test rows the model reports
+`MAE 0.48`, `RMSE 0.53`, `R-squared 1.00`, with an RMSE-minus-MAE gap of `0.06`.
+The tiny gap says the errors are evenly spread with no single bad outlier
+prediction, which matches the near-perfect R-squared on this small, clean,
+almost perfectly linear 10-row dataset.
+
 ## Instructions (pro-analytics-02)
 
 Follow the
@@ -112,6 +145,9 @@ uvx pre-commit run --all-files
 
 # run the example module to verify the environment (.venv/)
 uv run python -m mlstudio.app_case
+
+# run my module (Phase 4 modification)
+uv run python -m mlstudio.app_teja
 
 # run common chores
 uv run ruff format .

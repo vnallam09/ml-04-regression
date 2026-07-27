@@ -21,19 +21,104 @@ to get the example projects running on your machine.
 
 ## Phase 4. Technical Modification
 
-Describe your small technical modification to the example project.
+I copied `src/mlstudio/app_case.py` to `src/mlstudio/app_teja.py`,
+updated the docstring with my name and my run command, and then made one
+small change to the technical logic. The example module is untouched and
+still runs.
 
-Include:
+Run my version from the root project folder:
 
-- What you changed
-- Why you chose that change
-- How you verified that it worked
-- What result, output, chart, metric, or behavior confirmed the change
+```shell
+uv run python -m mlstudio.app_teja
+```
 
-Compared with the example project,
-explain what is different and why the change matters.
+### What I changed
 
-Was it easy, or surprisingly challenging and why do you think so?
+I added **RMSE (root mean squared error)** to the evaluation step in
+`train_model()`. The example reported only MAE and R-squared:
+
+```python
+mae: float = mean_absolute_error(y_test, y_pred)
+r2: float = r2_score(y_test, y_pred)
+```
+
+My version imports `root_mean_squared_error` from `sklearn.metrics`, computes
+it alongside the others, and also logs the difference between RMSE and MAE:
+
+```python
+mae: float = mean_absolute_error(y_test, y_pred)
+rmse: float = root_mean_squared_error(y_test, y_pred)
+r2: float = r2_score(y_test, y_pred)
+
+LOG.info(f"Mean absolute error: {mae:.2f}")
+LOG.info(f"Root mean squared error: {rmse:.2f}")
+LOG.info(f"R-squared: {r2:.2f}")
+LOG.info(f"RMSE minus MAE: {rmse - mae:.2f} (larger gap = a few big misses)")
+```
+
+I also added a line to `summarize()` noting which metrics are reported, and
+added `tests/test_app_teja.py` to smoke test my copy.
+
+### Why I chose that change
+
+The project description lists MAE, RMSE, and R-squared as the three regression
+metrics we are learning to read, but the example code only produced two of
+them. Adding the missing one closed a real gap rather than changing something
+arbitrary.
+
+It is also the most interpretable change I could make. MAE and RMSE are both
+measured in the units of the target (score points), so they can be compared
+side by side. The difference is that RMSE squares each error before averaging,
+so large misses are penalized more heavily. Reading the two together says
+something MAE alone cannot:
+
+- **RMSE close to MAE** - errors are spread evenly across the test rows.
+- **RMSE well above MAE** - a few predictions are badly wrong and are
+  dominating the average.
+
+That is why I logged the gap explicitly instead of leaving it to be computed
+by eye.
+
+### How I verified it
+
+1. Ran `uv run python -m mlstudio.app_teja` and read the log output.
+2. Ran `uv run python -m pytest` (3 tests pass, including my new ones).
+3. Ran `uv run ruff format .`, `uv run ruff check . --fix`, and
+   `uv run python -m pyright` (all clean, 0 errors).
+4. Re-ran the untouched `uv run python -m mlstudio.app_case` to confirm the
+   example still works.
+
+### What confirmed the change
+
+The new metric line appears in the log where there were previously only two:
+
+```text
+| INFO | ML | Mean absolute error: 0.48
+| INFO | ML | Root mean squared error: 0.53
+| INFO | ML | R-squared: 1.00
+| INFO | ML | RMSE minus MAE: 0.06 (larger gap = a few big misses)
+```
+
+Interpreting the result: with a 30% test size on 10 rows, the model is scored
+on only 3 held-out students. RMSE (0.53) sits just barely above MAE (0.48), a
+gap of 0.06 score points, so the model is missing by about half a point on
+every test row rather than nailing two and badly missing one. The R-squared of
+1.00 is consistent with that, but on its own it is misleading here - this
+dataset is tiny and almost perfectly linear by construction, so a near-perfect
+score says more about the data than about the model. The MAE/RMSE pair is the
+more honest read.
+
+### Was it easy or challenging?
+
+The change itself was easy - the metric already exists in scikit-learn, so it
+was an import, one computation, and one log line. The parts that took more
+care were the surrounding conventions rather than the logic: copying the file
+to my alias name instead of editing the working example, keeping the header
+docstring and run command accurate, and adding a matching test file so my copy
+is covered the same way the example is. Knowing that
+`root_mean_squared_error` is the current function (older code squared the
+result of `mean_squared_error` by hand) was the one thing I had to check
+rather than assume.
 
 ## Phase 5. Custom Project
 
