@@ -122,69 +122,126 @@ rather than assume.
 
 ## Phase 5. Custom Project
 
-Describe your custom project and how you made your modeling decisions.
+For my custom project I predicted a car's **fuel efficiency (miles per gallon)**
+from its mechanical specifications, and I compared two regression models to
+choose the better one. This changed three things from the example: a new
+dataset, a new target and features, and a model *comparison* instead of a
+single fitted model.
 
-Be specific about what changed from the example project.
+Run it from the root project folder:
+
+```shell
+uv run python -m mlstudio.app_mpg_teja
+```
 
 ### Basis and Data
 
-Describe the dataset, input, or example you started with.
+The example project started from `data/raw/hours_scores_case.csv`, a tiny made-up
+10-row table of study habits and exam scores.
 
-Include:
+I replaced it with the classic **auto-MPG dataset**, saved to
+`data/raw/mpg_teja.csv` from `seaborn.load_dataset("mpg")` (originally from the
+UCI Machine Learning Repository). It has **398 real cars** from the 1970s-80s,
+each with engine and body measurements plus its measured MPG.
 
-- The original example dataset or input
-- The data source
-- Why you chose it, kept it, or changed it
-- Any important limitations or assumptions
+I chose it because it is real, big enough to be interesting, and the
+relationship is intuitive - everyone expects a heavy, big-engine car to burn
+more fuel, so I could sanity-check whether the model learned something sensible.
+
+**Limitations / assumptions:** 6 rows are missing a `horsepower` value, which I
+drop (leaving 392 rows). The data is decades old, so the numbers do not describe
+modern cars, and I dropped the `origin` (region) and `name` (text) columns to
+keep the model purely numeric.
 
 ### Modeling Approach
 
-Describe the problem type and modeling approach for this project.
+This is **supervised regression**. It is *supervised* because every row has a
+known answer (its actual MPG) that the model learns from, and it is *regression*
+because the target is a continuous number, not a category. A continuous,
+roughly-ordered target like MPG is exactly what regression is built for.
 
-Include:
+I trained two models and compared them:
 
-- Is this supervised or unsupervised and how do you know
-- Is this classification, regression, clustering, recommendation, forecasting, or another type of ML task
-- What kind of target works well for this approach
-- Why your selected model or method is appropriate
+- **LinearRegression** - the same model the example uses, as my baseline.
+- **RandomForestRegressor** (200 trees) - an ensemble of decision trees that can
+  capture curved, non-linear relationships (for example, MPG drops steeply as
+  weight rises, then flattens out) that a straight-line model cannot.
+
+Comparing them directly exercises the project's stated goal of "compare models
+and choose the better one," and I pick the winner by the highest R-squared on a
+held-out test set (25% of the rows).
 
 ### Target
 
-Describe the example target variable.
+The example target was `score` (a student's exam score, 0-100).
 
-Then describe your chosen target variable.
-
-Explain how your target choice changes the modeling approach, interpretation, or evaluation.
+My target is `mpg` (miles per gallon). Both are continuous, so the workflow
+stays regression, but the interpretation changes: an error of "2 MPG" is a
+real, physical amount of fuel efficiency I can reason about, whereas the
+example's near-perfect score came from a tiny synthetic table. With 392 real
+cars, an R-squared below 1.0 is expected and actually more honest.
 
 ### Features
 
-Describe the example features.
+The example predicted score from five study-habit columns
+(`hours_studied`, `practice_quizzes`, `attendance_pct`, `sleep_hours`,
+`prior_score`).
 
-Then describe the features you used to predict your target.
-
-Explain what you changed, added, removed, or kept and why.
+I predicted MPG from six numeric car specifications:
+`cylinders`, `displacement`, `horsepower`, `weight`, `acceleration`, and
+`model_year`. I **kept** only the numeric columns, **removed** `origin`
+(a region category) and `name` (free text) because they are not numbers a plain
+regression can use directly, and **added** nothing synthetic - every feature is
+a measured property of the car.
 
 ### Evaluation and Results
 
-Describe how you evaluated your model.
+I evaluated both models on the same held-out 25% test set using **MAE, RMSE, and
+R-squared**. The results:
 
-Include:
+| Model              | MAE      | RMSE     | R-squared |
+| ------------------ | -------- | -------- | --------- |
+| LinearRegression   | 2.51     | 3.19     | 0.799     |
+| **RandomForest**   | **1.75** | **2.47** | **0.879** |
 
-- The metric or evidence you used
-- The main result
-- Whether the result was useful, interesting, surprising, or disappointing
-- Any weakness, limitation, or next improvement
+**The RandomForest won on every metric** and became the chosen model. It is off
+by about 1.75 MPG on average (versus 2.51 for the linear model) and explains
+about 88% of the variation in fuel efficiency. That was a genuinely useful and
+slightly satisfying result - the more flexible model clearly captured curvature
+that the straight-line model missed.
+
+The predicted-vs-actual chart shows the points hugging the dashed
+"perfect prediction" line:
+
+![RandomForest predicted vs actual MPG, points clustered along the diagonal](./images/mpg_pred_vs_actual_teja.png)
+
+The feature-importance chart shows engine size does most of the work -
+`displacement` alone accounts for ~38% of the model's decisions, followed by
+`cylinders`, `weight`, and `horsepower`, while `acceleration` barely matters:
+
+![RandomForest feature importance, displacement most important and acceleration least](./images/mpg_importance_teja.png)
+
+**Weakness / next step:** RandomForest is harder to interpret than a straight
+line, and I threw away the `origin` column, which likely carries real signal
+(regional fuel-economy differences). A next improvement would be to one-hot
+encode `origin` and re-compare, or tune the forest's depth.
 
 ### Summary
 
-Summarize your custom project.
+I implemented the custom project by copying the example's structure - load,
+inspect, check quality, clean, train, evaluate, predict, chart - and extending
+the training step to fit and score **two** models instead of one, then
+programmatically pick the better. On the auto-MPG data the RandomForest reached
+**R-squared 0.879 (MAE 1.75 MPG)**, clearly beating LinearRegression's 0.799, and
+predicted **31.3 MPG** for a new midsize 4-cylinder car - a believable value.
 
-Include:
+What I learned: a more flexible model can meaningfully beat a linear one when
+the true relationship is curved, and that reading MAE, RMSE, and R-squared
+together (plus a predicted-vs-actual chart) is what actually tells you which
+model to trust. I feel I exercised the core skills of this project well -
+loading and cleaning real data, splitting train/test, training and comparing
+models, and interpreting metrics and feature importance.
 
-- How you implemented your custom model
-- What results you got
-- What you learned
-- How well you exercised the skills covered in this project
-- What kinds of real problems you could apply these skills to in the future
-
-Display at least one image or screenshot showing your work.
+These skills transfer directly to real problems like predicting house prices,
+estimating delivery times, forecasting energy use, or any task where the goal
+is to predict a number from measured inputs.

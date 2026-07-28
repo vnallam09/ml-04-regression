@@ -16,3 +16,8 @@ It becomes more useful as we gain experience.
     options:
       members: true
       show_if_no_docstring: true
+
+::: mlstudio.app_mpg_teja
+    options:
+      members: true
+      show_if_no_docstring: true

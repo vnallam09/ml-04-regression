@@ -72,6 +72,37 @@ The tiny gap says the errors are evenly spread with no single bad outlier
 prediction, which matches the near-perfect R-squared on this small, clean,
 almost perfectly linear 10-row dataset.
 
+## My Custom Project (Phase 5)
+
+I built a custom regression project that predicts a car's **fuel efficiency
+(MPG)** from its specifications and compares two models to choose the better one.
+
+- **Data:** `data/raw/mpg_teja.csv` - 398 real cars (the classic auto-MPG
+  dataset, saved from `seaborn.load_dataset("mpg")`)
+- **Target:** `mpg` (miles per gallon)
+- **Features:** cylinders, displacement, horsepower, weight, acceleration,
+  model_year
+- **Models compared:** `LinearRegression` vs `RandomForestRegressor`
+
+Run it:
+
+```shell
+uv run python -m mlstudio.app_mpg_teja
+```
+
+**Result:** the RandomForest won on every metric and was chosen.
+
+| Model            | MAE      | RMSE     | R-squared |
+| ---------------- | -------- | -------- | --------- |
+| LinearRegression | 2.51     | 3.19     | 0.799     |
+| **RandomForest** | **1.75** | **2.47** | **0.879** |
+
+![RandomForest predicted vs actual MPG](./docs/images/mpg_pred_vs_actual_teja.png)
+
+![RandomForest feature importance - engine displacement matters most](./docs/images/mpg_importance_teja.png)
+
+Full write-up: [docs/index.md](docs/index.md#phase-5-custom-project).
+
 ## Instructions (pro-analytics-02)
 
 Follow the
@@ -148,6 +179,9 @@ uv run python -m mlstudio.app_case
 
 # run my module (Phase 4 modification)
 uv run python -m mlstudio.app_teja
+
+# run my custom project (Phase 5)
+uv run python -m mlstudio.app_mpg_teja
 
 # run common chores
 uv run ruff format .
